@@ -1,0 +1,7 @@
+import std/io
+
+func i32 main do
+  const x: i8 = -128
+  io.println(x)
+  ret 0
+end

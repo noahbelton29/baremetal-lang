@@ -1,0 +1,10 @@
+[package]
+name = "btml"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+logos = "0.16.1"
+chumsky = "0.13.0"
+miette = { version = "7.6.0", features = ["fancy"] }
+thiserror = "2.0.18"
