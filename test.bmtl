@@ -1,7 +1,15 @@
 import std/io
 
-func i32 main do
-  const x: i8 = -128
-  io.println(x)
-  ret 0
+func i32 add(i32 a, i32 b) do
+  ret a + b
+end
+
+func string phrase do
+  ret "Hello"
+end
+
+func void main do
+  io.println("Hello, world!")
+  io.println(add(5, 5))
+  io.println(phrase!)
 end

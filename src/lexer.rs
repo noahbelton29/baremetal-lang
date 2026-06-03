@@ -1,12 +1,10 @@
 use logos::Logos;
 use std::fmt::{self};
 
-/// All token types produced by the lexer
 #[derive(Logos, Debug, PartialEq, Clone)]
-#[logos(skip r"[ \t]+")] // skip spaces and tabs
+#[logos(skip r"[ \t]+")] 
 #[logos(error = String)]
 pub enum Token {
-    // Single Character Tokens
     #[token("+")]
     Plus,
     #[token("-")]
@@ -27,8 +25,9 @@ pub enum Token {
     Dot,
     #[token(",")]
     Comma,
+    #[token("!")]
+    Bang,
 
-    // Keywords
     #[token("func")]
     Func,
     #[token("var")]
@@ -58,7 +57,10 @@ pub enum Token {
     #[token("or")]
     Or,
 
-    // Primitive Types
+    #[token("void")]
+    Void,
+    #[token("string")]
+    StringTy,
     #[token("i8")]
     I8,
     #[token("i16")]
@@ -80,7 +82,6 @@ pub enum Token {
     #[token("u128")]
     U128,
 
-    // Compound assignment operators
     #[token("+=")]
     PlusEq,
     #[token("-=")]
@@ -92,13 +93,11 @@ pub enum Token {
     #[token("%=")]
     ModEq,
 
-    // Increment/Decrement
     #[token("++")]
     Inc,
     #[token("--")]
     Dec,
 
-    // Comparison operators
     #[token("==")]
     EqEq,
     #[token("!=")]
@@ -112,24 +111,19 @@ pub enum Token {
     #[token(">=")]
     GreaterEq,
 
-    // One or more digits
     #[regex("[0-9]+", |lex| lex.slice().parse::<i128>().unwrap())]
     IntegerLiteral(i128),
 
-    // A double quoted string
     #[regex(r#""([^"\\]|\\.)*""#, |lex| lex.slice().to_string())]
     StringLiteral(String),
 
-    /// A letter or underscore followed by any number of letters, digits, or underscores
     #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*", |lex| lex.slice().to_string())]
     Identifier(String),
 
-    // Special
     #[token("\n")]
     Newline,
 }
 
-/// Formats a token back to its source representation
 impl fmt::Display for Token {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -143,6 +137,7 @@ impl fmt::Display for Token {
             Token::Eq => write!(f, "="),
             Token::Dot => write!(f, "."),
             Token::Comma => write!(f, ","),
+            Token::Bang => write!(f, "!"),
             Token::Func => write!(f, "func"),
             Token::Var => write!(f, "var"),
             Token::Const => write!(f, "const"),
@@ -157,6 +152,8 @@ impl fmt::Display for Token {
             Token::And => write!(f, "and"),
             Token::Not => write!(f, "not"),
             Token::Or => write!(f, "or"),
+            Token::Void => write!(f, "void"),
+            Token::StringTy => write!(f, "string"),
             Token::I8 => write!(f, "i8"),
             Token::I16 => write!(f, "i16"),
             Token::I32 => write!(f, "i32"),
@@ -188,8 +185,6 @@ impl fmt::Display for Token {
     }
 }
 
-/// Tokenises the input string and returns a list of (token, span) pairs
-/// Unrecognised characters are skipped
 pub fn lex(input: &str) -> Vec<(Token, logos::Span)> {
     Token::lexer(input)
         .spanned()

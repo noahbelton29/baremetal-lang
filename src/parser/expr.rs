@@ -4,14 +4,11 @@ use crate::lexer::Token;
 use chumsky::input::ValueInput;
 use chumsky::prelude::*;
 
-/// Parses an expression, respecting operator precedence:
-/// comparison < addition/subtraction < multiplication/division < atom
 pub fn expr_parser<'tok, I>() -> impl Parser<'tok, I, Expr, extra::Err<Rich<'tok, Token>>> + Clone
 where
     I: ValueInput<'tok, Token = Token, Span = SimpleSpan>,
 {
     recursive(|expr| {
-        // A comma separated list of expressions wrapped in parentheses, used for call arguments
         let args = expr
             .clone()
             .separated_by(just(Token::Comma))
@@ -24,7 +21,6 @@ where
             Token::StringLiteral(s)  => Expr::StringLiteral(s),
         }
         .or(
-            // negative integer literal e.g. -42 or -9223372036854775808
             just(Token::Minus)
                 .ignore_then(select! { Token::IntegerLiteral(n) => Expr::IntegerLiteral(-n) }),
         )
@@ -33,24 +29,25 @@ where
                 just(Token::Dot)
                     .ignore_then(identifier_parser())
                     .then(args.clone())
-                    .map(|(method, a)| (true, Some(method), a)) // module.method(args)
-                    .or(args.clone().map(|a| (false, None, a))) // name(args)
-                    .or_not(), // bare identifier
+                    .map(|(method, a)| (2u8, Some(method), a))
+                    .or(args.clone().map(|a| (1u8, None, a)))
+                    .or(just(Token::Bang).map(|_| (3u8, None, vec![])))
+                    .or_not(),
             )
             .map(|(name, tail)| match tail {
-                Some((true, Some(method), a)) => Expr::MethodCall {
+                Some((2, Some(method), a)) => Expr::MethodCall {
                     module: name,
                     method,
                     args: a,
                 },
-                Some((false, None, a)) => Expr::Call { name, args: a },
+                Some((1, None, a)) => Expr::Call { name, args: a },
+                Some((3, None, _)) => Expr::NoArgCall { name },
                 _ => Expr::Identifier(name),
             }))
         .or(expr
             .clone()
             .delimited_by(just(Token::LParen), just(Token::RParen)));
 
-        // * and / — higher precedence than + and -
         let product = atom.clone().foldl(
             just(Token::Star)
                 .to(BinOp::Mul)
@@ -64,7 +61,6 @@ where
             },
         );
 
-        // + and - — lower precedence than * and /
         let sum = product.clone().foldl(
             just(Token::Plus)
                 .to(BinOp::Add)
@@ -78,7 +74,6 @@ where
             },
         );
 
-        // Comparison operators
         sum.clone()
             .then(
                 just(Token::EqEq)

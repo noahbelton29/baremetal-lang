@@ -16,7 +16,7 @@ where
         // Consume any number of blank lines between statements
         let nl = just(Token::Newline).repeated();
 
-        // A sequence of statements, used as the body of if/while/func
+        // A sequence of statements, used as the body of if/while
         let block = stmt
             .clone()
             .padded_by(nl.clone())
@@ -44,26 +44,24 @@ where
                     Expr::IntegerLiteral(0)
                 }));
 
-        // var name: type with an optional initializer
+        // var type name = expr (initializer optional)
         let var_decl = just(Token::Var)
-            .ignore_then(identifier_parser())
-            .then_ignore(just(Token::Colon))
-            .then(type_parser())
+            .ignore_then(type_parser::<I>())
+            .then(identifier_parser::<I>())
             .then(initializer.or_not().map(|opt| opt.flatten()))
-            .map_with(|((name, type_), init), extra| Stmt::VarDecl {
+            .map_with(|((type_, name), init), extra| Stmt::VarDecl {
                 name,
                 type_,
                 init,
                 span: extra.span(),
             });
 
-        // const name: type = expr, initializer is required
+        // const type name = expr (initializer required)
         let const_decl = just(Token::Const)
-            .ignore_then(identifier_parser())
-            .then_ignore(just(Token::Colon))
-            .then(type_parser())
+            .ignore_then(type_parser::<I>())
+            .then(identifier_parser::<I>())
             .then(required_initializer)
-            .map_with(|((name, type_), init), extra| Stmt::ConstDecl {
+            .map_with(|((type_, name), init), extra| Stmt::ConstDecl {
                 name,
                 type_,
                 init,
@@ -74,10 +72,14 @@ where
         let ret = just(Token::Ret).ignore_then(expr.clone()).map(Stmt::Ret);
 
         // name = expr
-        let assign = identifier_parser()
+        let assign = identifier_parser::<I>()
             .then_ignore(just(Token::Eq))
             .then(expr.clone())
-            .map(|(name, value)| Stmt::Assign { name, value });
+            .map_with(|(name, value), extra| Stmt::Assign {
+                name,
+                value,
+                span: extra.span(),
+            });
 
         // if expr do ... else ... end
         let if_stmt = just(Token::If)
